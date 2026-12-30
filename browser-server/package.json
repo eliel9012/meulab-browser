@@ -1,0 +1,20 @@
+{
+  "name": "meulab-browser-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remote rendering backend of MeuLab Browser",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "pair": "node src/pair.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "ws": "^8.23.4"
+  }
+}
