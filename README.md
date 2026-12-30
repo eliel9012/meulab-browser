@@ -8,20 +8,29 @@ O navegador que veio no telefone parou em 2017 e já não abre muitos sites. Aqu
 
 ## Situação
 
-**Versão 0.1, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). Ainda não há relato de uso desta interface no aparelho.
+**Versão 0.2, em desenvolvimento.** Compilou para ARM. A 0.1 foi instalada no Lumia 640 (RM-1109, 15063), mas ainda não há relato de uso desta interface no aparelho.
 
 | Função | Escrita e compilada | Testada no PC ou Mac | Testada no Lumia |
 |---|---|---|---|
 | Motor Chromium 150, com a interface original do Venetium | não se aplica | não roda no PC | sim: APKPure e APKMirror abriram |
 | Barra inferior, endereço e busca em um campo só | sim | lógica de endereços | não |
 | Abas, reabrir fechada, continuar de onde parou | sim | lógica das listas | não |
-| Página inicial em blocos, favoritos, histórico | sim | lógica das listas | não |
+| Página inicial em blocos, favoritos em pastas, histórico | sim | lógica das listas | não |
+| Sessão privada, com perfil descartável | sim | não | não |
+| Modo leitura, aliviar página pesada, ocultar anúncios | sim | sim, no Chrome do Mac | não |
 | Downloads para uma pasta escolhida | sim | não | não |
 | Buscar na página, versão para computador, compartilhar | sim | não | não |
 | Avisos e permissões das páginas, envio de arquivos | sim | não | não |
-| Servidor remoto opcional (`browser-server/`) | sim | sim, no Mac | sem cliente no app ainda |
+| Diagnóstico | sim | não | não |
+| Servidor remoto opcional (`browser-server/`) | sim | sim, no Mac; a imagem Docker nunca foi montada | não se aplica |
+| Modo remoto no app | sim | mensagens e endereços | não |
 
-**Ainda não existe:** aba privada, bloqueio de anúncios, modo leitura, miniaturas das abas, pastas de favoritos, página de diagnóstico e o cliente do servidor remoto.
+**Limites conhecidos:**
+- **Ocultar anúncios** só os tira da tela. Eles ainda são baixados e podem rastrear, porque o motor não deixa barrar pedidos.
+- **A sessão privada** fecha e reabre o navegador: o motor aceita um perfil por vez.
+- **O modo remoto** entrega ao seu servidor tudo o que você abre e digita, inclusive senhas. O app pergunta antes.
+
+**Ainda não existe:** miniaturas das abas, barra que some ao rolar e pacote pronto para baixar.
 
 Não publicamos números de velocidade ou memória: nada foi medido no aparelho.
 
@@ -37,7 +46,7 @@ Ainda não há pacote pronto para baixar. Para compilar o seu:
 6. Instale com o telefone no USB:
 
 ```bat
-WinAppDeployCmd install -file Navegador_0.1.0.0_ARM.appx -ip 127.0.0.1
+WinAppDeployCmd install -file Navegador_0.2.0.0_ARM.appx -ip 127.0.0.1
 ```
 
 O comando pode terminar com `0x800705B4`, que é só tempo esgotado: o pacote tem 122 MB. Confira com `WinAppDeployCmd list -ip 127.0.0.1`.
@@ -51,7 +60,8 @@ Os scripts `vm-*.sh` e `fetch-engine.sh` automatizam tudo isso para quem usa Mac
 | `src/Navegador/Engine` | Ponte em C# com o motor: abas, toque, teclado, eventos |
 | `src/Navegador/Core` | Endereços, histórico, favoritos, preferências e registro |
 | `src/Navegador/*.xaml.cs` | Interface |
-| `browser-server` | Servidor remoto opcional, em Node.js |
+| `src/Navegador/Remote` | Modo remoto: conexão, pareamento e tela |
+| `browser-server` | [Servidor remoto opcional](browser-server/README.md), em Node.js. Protocolo em [docs/SERVIDOR.md](docs/SERVIDOR.md) |
 | `docs/VIABILIDADE.md` | O estudo que levou a este motor, com os caminhos descartados |
 | `tests`, `scripts`, `tools` | Testes, compilação e cópia de arquivos pelo USB |
 

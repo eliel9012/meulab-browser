@@ -208,6 +208,7 @@ namespace Navegador
 
         public void OpenOutside(string url)
         {
+            CloseRemote();
             if (!current.Home) { current = new Tab(); tabs.Add(current); }
             Go(Address.Resolve(url, Prefs.Search));
         }
@@ -247,6 +248,7 @@ namespace Navegador
 
         bool GoBack()
         {
+            if (remote != null) { if (!remote.GoBack()) CloseRemote(); return true; }
             if (view.HideKeyboard()) return true;
             if (Sheet.Visibility == Visibility.Visible) { CloseSheet(); return true; }
             if (FindBar.Visibility == Visibility.Visible) { FindBar.Visibility = Visibility.Collapsed; return true; }

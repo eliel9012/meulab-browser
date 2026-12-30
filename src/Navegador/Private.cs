@@ -68,6 +68,20 @@ namespace Navegador
             Application.Current.Exit();
         }
 
+        // ---- remote mode: a page over this one, on the user's own server ----
+
+        RemotePage remote;
+        void OpenRemote(string url)
+        {
+            if (remote != null) return;
+            view.HideKeyboard();
+            remote = new RemotePage(url);
+            remote.Closed += CloseRemote;
+            Grid.SetRowSpan(remote, 4);
+            Root.Children.Add(remote);
+        }
+        void CloseRemote() { if (remote == null) return; Root.Children.Remove(remote); remote = null; }
+
         void ShowDiagnostics()
         {
             OpenSheet(T("diagnóstico", "diagnostics"));

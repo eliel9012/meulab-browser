@@ -160,6 +160,8 @@ namespace Navegador
                 if (page) N.venetium_w10m_tab_reload(current.Id);
             };
             m.Items.Add(desktop);
+            // Not from a private session: the server keeps cookies of its own.
+            if (!Prefs.Private) Item(m, T("Modo remoto (seu servidor)", "Remote mode (your server)"), () => OpenRemote(page ? current.Url : null));
             Item(m, T("Ajustes", "Settings"), ShowSettings);
             m.ShowAt(MenuButton);
         }
