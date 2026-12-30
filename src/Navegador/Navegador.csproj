@@ -120,6 +120,7 @@
     <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="MainPage.xaml.cs"><DependentUpon>MainPage.xaml</DependentUpon></Compile>
     <Compile Include="Panels.cs" />
+    <Compile Include="Private.cs" />
     <Compile Include="Core\*.cs" />
     <Compile Include="Engine\*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

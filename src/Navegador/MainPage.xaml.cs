@@ -52,7 +52,7 @@ namespace Navegador
 
         void Texts()
         {
-            HomeSearch.Content = T("Pesquisar ou digitar endereço", "Search or enter address");
+            HomeSearch.Content = Prefs.Private ? T("Sessão privada: pesquisar ou digitar", "Private session: search or enter") : T("Pesquisar ou digitar endereço", "Search or enter address");
             AddressBox.PlaceholderText = T("Pesquisar", "Search");
             FavTitle.Text = T("favoritos", "favourites"); TopTitle.Text = T("mais visitados", "most visited"); RecentTitle.Text = T("recentes", "recent");
             FindText.PlaceholderText = T("Buscar na página", "Find in page");
@@ -61,9 +61,10 @@ namespace Navegador
         async Task Begin(string url)
         {
             Log.Write("app: tela pronta");
+            await CleanPrivate();
             if (Prefs.Wipe) await WipeSites();
             await LoadLists();
-            bool restored = Prefs.Continue && await RestoreTabs();
+            bool restored = Prefs.Continue && !Prefs.Private && await RestoreTabs();
             if (url != null) { if (restored) { current = new Tab(); tabs.Add(current); } Go(url); }
             Refresh(); FillHome();
             // The interface is on screen first; loading the engine takes the processor for a while.
@@ -75,6 +76,7 @@ namespace Navegador
             info.OrientationChanged += (s, e) => ReportScreen(info);
             N.venetium_w10m_set_desktop_mode(Prefs.Desktop ? 1 : 0);
             starting = current.Home ? null : current.Url;
+            view.FirstFrame += () => { FirstFrameMs = Since.ElapsedMilliseconds; Log.Write("app: primeiro quadro em " + FirstFrameMs + " ms"); };
             view.FirstFrame += () => Log.Write("app: primeiro quadro, memória " + Engine.LastMemory + " MB");
             if (!Engine.Start(Math.Max(1, view.RoomWidth), Math.Max(1, view.RoomHeight), info.RawPixelsPerViewPixel, starting, ""))
             { Tell(T("O motor não pôde ser iniciado: ", "The engine could not be started: ") + Engine.Failure); return; }
@@ -331,7 +333,9 @@ namespace Navegador
 
         async Task LoadLists()
         {
-            favorites.Load(await ReadText("favoritos.txt")); history.Load(await ReadText("historico.txt")); downloads.Load(await ReadText("downloads.txt"));
+            favorites.Load(await ReadText("favoritos.txt")); 
+            if (Prefs.Private) return;
+            history.Load(await ReadText("historico.txt")); downloads.Load(await ReadText("downloads.txt"));
         }
 
         static async Task<string> ReadText(string name)
@@ -358,6 +362,7 @@ namespace Navegador
 
         async Task SaveLists()
         {
+            if (Prefs.Private) return;
             await WriteText("historico.txt", history.Save());
             await WriteText("abas.txt", SessionText());
         }

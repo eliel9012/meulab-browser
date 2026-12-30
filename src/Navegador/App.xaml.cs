@@ -8,6 +8,7 @@ namespace Navegador
     {
         public App()
         {
+            MainPage.Since.Start();
             Prefs.Load();
             var _ = Log.Open();
             RequestedTheme = ApplicationTheme.Dark;

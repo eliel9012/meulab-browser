@@ -103,13 +103,14 @@ namespace Navegador
         {
             var name = new TextBox { Header = T("Nome", "Name"), Text = f == null ? "" : f.Title };
             var url = new TextBox { Header = T("Endereço", "Address"), Text = f == null ? "" : f.Url, IsSpellCheckEnabled = false, Margin = new Thickness(0, 12, 0, 0) };
-            var p = new StackPanel(); p.Children.Add(name); p.Children.Add(url);
+            var folder = new TextBox { Header = T("Pasta (opcional)", "Folder (optional)"), Text = f == null ? favFolder : f.Extra, Margin = new Thickness(0, 12, 0, 0) };
+            var p = new StackPanel(); p.Children.Add(name); p.Children.Add(url); p.Children.Add(folder);
             var d = new ContentDialog { Title = f == null ? T("novo favorito", "new favourite") : T("editar favorito", "edit favourite"), Content = p, PrimaryButtonText = T("Salvar", "Save"), SecondaryButtonText = T("Cancelar", "Cancel"), RequestedTheme = RequestedTheme };
             if (await d.ShowAsync() != ContentDialogResult.Primary) return;
             string full = Address.Resolve(url.Text, Prefs.Search);
             if (full == null) return;
             if (f == null) { f = new Entry { When = Unix() }; favorites.Items.Add(f); }
-            f.Url = full; f.Title = name.Text.Trim();
+            f.Url = full; f.Title = name.Text.Trim(); f.Extra = folder.Text.Trim();
             await SaveFavorites();
         }
 
@@ -128,6 +129,7 @@ namespace Navegador
             var m = new MenuFlyout();
             bool page = !current.Home && current.Id != 0;
             Item(m, T("Nova aba", "New tab"), NewTab);
+            Item(m, Prefs.Private ? T("Sair da sessão privada", "Leave private session") : T("Sessão privada", "Private session"), SwitchPrivate);
             if (page)
             {
                 var had = favorites.Find(current.Url);
@@ -196,13 +198,25 @@ namespace Navegador
             if (closed.Count > 0) SheetButton(T("Reabrir fechada", "Reopen closed"), () => { string u = closed.Pop(); var t = new Tab(); tabs.Add(t); current = t; Go(u); });
         }
 
-        void ShowFavorites()
+        string favFolder = "";   // the folder on screen; empty: all of them
+        void ShowFavorites() { ShowFavorites(""); }
+        void ShowFavorites(string folder)
         {
-            OpenSheet(T("favoritos", "favourites"));
+            favFolder = folder;
+            OpenSheet(folder.Length == 0 ? T("favoritos", "favourites") : folder);
             if (favorites.Items.Count == 0) Empty(T("Nenhum favorito ainda.", "No favourites yet."));
-            foreach (var f in favorites.Items.ToList())
-                SheetBody.Children.Add(Row(f.Title.Length > 0 ? f.Title : f.Url, Address.Short(f.Url), () => Go(f.Url), async () => { favorites.Items.Remove(f); await SaveFavorites(); ShowFavorites(); }));
-            SheetButton(T("Adicionar", "Add"), async () => { await EditFavorite(null); ShowFavorites(); });
+            if (folder.Length > 0) SheetBody.Children.Add(Row(T("Todos os favoritos", "All favourites"), "", () => ShowFavorites(""), null));
+            else foreach (var g in favorites.Items.Where(f => f.Extra.Length > 0).GroupBy(f => f.Extra).OrderBy(g => g.Key).ToList())
+                SheetBody.Children.Add(Row(g.Key, T("pasta, ", "folder, ") + g.Count(), () => ShowFavorites(g.Key), null));
+            foreach (var f in favorites.Items.Where(x => x.Extra == folder).ToList())
+            {
+                var row = Row(f.Title.Length > 0 ? f.Title : f.Url, Address.Short(f.Url), () => Go(f.Url), async () => { favorites.Items.Remove(f); await SaveFavorites(); ShowFavorites(folder); });
+                var m = new MenuFlyout();
+                Item(m, T("Editar ou mudar de pasta", "Edit or change folder"), async () => { await EditFavorite(f); ShowFavorites(folder); });
+                row.ContextFlyout = m;
+                SheetBody.Children.Add(row);
+            }
+            SheetButton(T("Adicionar", "Add"), async () => { await EditFavorite(null); ShowFavorites(folder); });
         }
 
         void ShowHistory()
@@ -309,6 +323,7 @@ namespace Navegador
             Choice(T("Idioma", "Language"), new[] { T("O do telefone", "The phone's"), "Português", "English" }, Prefs.Language, i => { Prefs.Language = i; Prefs.Save(); Texts(); ShowSettings(); });
             Wide(T("Pasta de downloads", "Downloads folder"), PickFolder);
             Wide(T("Apagar cookies e dados dos sites", "Delete cookies and site data"), () => { Prefs.Wipe = true; Prefs.Save(); Tell(T("Serão apagados quando o navegador abrir de novo.", "They are deleted when the browser opens again.")); });
+            Wide(T("Diagnóstico", "Diagnostics"), ShowDiagnostics);
             Wide(T("Copiar registro para Imagens", "Copy log to Pictures"), async () => { await Log.ExportNow(); Tell(T("Copiado para Imagens, pasta MeuLab Browser", "Copied to Pictures, MeuLab Browser folder")); });
             var v = Package.Current.Id.Version;
             Empty("MeuLab Browser " + v.Major + "." + v.Minor + "." + v.Build + "\n" +
