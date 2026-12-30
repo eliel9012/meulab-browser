@@ -8,11 +8,12 @@ O navegador que veio no telefone parou em 2017 e já não abre muitos sites. Aqu
 
 ## Situação
 
-**Versão 0.2.1, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). Ainda não há relato de uso desta interface no aparelho.
+**Versão 0.2.1, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). A primeira página aberta nesta interface foi a UOL, em 29/12/2026. Os números estão em [docs/MEDIDAS.md](docs/MEDIDAS.md).
 
 | Função | Escrita e compilada | Testada no PC ou Mac | Testada no Lumia |
 |---|---|---|---|
 | Motor Chromium 150, com a interface original do Venetium | não se aplica | não roda no PC | sim: APKPure e APKMirror abriram |
+| O mesmo motor nesta interface | sim | não roda no PC | sim: a UOL abriu |
 | Barra inferior, endereço e busca em um campo só | sim | lógica de endereços | não |
 | Abas, reabrir fechada, continuar de onde parou | sim | lógica das listas | não |
 | Página inicial em blocos, favoritos em pastas, histórico | sim | lógica das listas | não |
@@ -32,7 +33,7 @@ O navegador que veio no telefone parou em 2017 e já não abre muitos sites. Aqu
 
 **Ainda não existe:** miniaturas das abas, barra que some ao rolar e pacote pronto para baixar.
 
-Não publicamos números de velocidade ou memória: nada foi medido no aparelho.
+As medidas são de uma sessão só, com uma página. Faltam os outros sites, os quadros por segundo e o tempo até a página terminar.
 
 ## Instalar
 

@@ -24,6 +24,8 @@ namespace Navegador
         public float Progress = 1;
         public long Hidden = -10000;                                     // when ads were last hidden, in ms since the start
         public bool Loading, CanBack, CanForward, Home = true, Leaving;   // Leaving: Back was pressed
+        public bool Busy, Titled;                                        // Busy: the engine itself said it is loading
+        public long Asked;                                               // when it said so
     }
 
     sealed partial class MainPage : Page
@@ -148,7 +150,10 @@ namespace Navegador
             {
                 Tab t = tabs.Find(x => x.Id == s.Id);
                 if (t == null) return;
-                bool arrived = t.Loading && !s.Loading;
+                // Before a page starts, the engine reports the address asked for as not loading: that is not an arrival.
+                bool arrived = !s.Loading && (t.Busy || (t.Loading && s.Title.Length > 0));
+                if (s.Loading && !t.Busy) { t.Busy = true; t.Titled = false; t.Asked = Log.Now; }
+                long took = Log.Now - t.Asked;
                 bool blank = s.Url.Length == 0 || s.Url == "about:blank";
                 t.Loading = s.Loading; t.CanBack = s.Back; t.CanForward = s.Forward; t.Progress = s.Progress;
                 if (!blank) { t.Url = s.Url; t.Title = s.Title; if (!s.Loading) t.Leaving = false; }
@@ -156,11 +161,13 @@ namespace Navegador
                 if (arrived && !blank)
                 {
                     history.Visit(t.Url, t.Title, Unix());
-                    Log.Write("app: página carregada");
+                    Log.Write("app: página carregada" + (t.Busy ? " em " + took + " ms" : "") + ", memória " + Engine.LastMemory + " MB");
                     // Once for each arrival: running the script must not count as another one.
                     if (Prefs.HideAds && Since.ElapsedMilliseconds - t.Hidden > 3000) { t.Hidden = Since.ElapsedMilliseconds; Run(t, PageTools.HideAds()); }
                     var _ = SaveLists();
                 }
+                if (t.Busy && !t.Titled && !blank && s.Title.Length > 0) { t.Titled = true; Log.Write("app: título da página em " + took + " ms"); }
+                if (!s.Loading) t.Busy = false;
                 if (t == current) Refresh();
             };
             Engine.TabClosed += id => { Tab t = tabs.Find(x => x.Id == id); if (t != null) Remove(t); };

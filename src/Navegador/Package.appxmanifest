@@ -10,7 +10,7 @@
   <Identity
     Name="3f6f0f52-6a1e-4c7b-9a51-64a0c0de0011"
     Publisher="CN=Eliel"
-    Version="0.2.1.0" />
+    Version="0.2.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="3f6f0f52-6a1e-4c7b-9a51-64a0c0de0011" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
