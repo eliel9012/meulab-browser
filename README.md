@@ -8,7 +8,7 @@ O navegador que veio no telefone parou em 2017 e já não abre muitos sites. Aqu
 
 ## Situação
 
-**Versão 0.2, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). Ainda não há relato de uso desta interface no aparelho.
+**Versão 0.2.1, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). Ainda não há relato de uso desta interface no aparelho.
 
 | Função | Escrita e compilada | Testada no PC ou Mac | Testada no Lumia |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Ainda não há pacote pronto para baixar. Para compilar o seu:
 6. Instale com o telefone no USB:
 
 ```bat
-WinAppDeployCmd install -file Navegador_0.2.0.0_ARM.appx -ip 127.0.0.1
+WinAppDeployCmd install -file Navegador_0.2.1.0_ARM.appx -ip 127.0.0.1
 ```
 
 O comando pode terminar com `0x800705B4`, que é só tempo esgotado: o pacote tem 122 MB. Confira com `WinAppDeployCmd list -ip 127.0.0.1`.

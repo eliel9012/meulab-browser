@@ -89,7 +89,9 @@ namespace Navegador
         [DllImport(Dll, CallingConvention = C)] public static extern void venetium_w10m_clipboard_phone_text(byte[] text);
         [DllImport(Dll, CallingConvention = C)] public static extern void venetium_w10m_device_access_reply(int kind, int allowed);
 
-        [DllImport(Kernel, CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr GetModuleHandleW(string name);
+        // For a library already loaded this only returns its handle. GetModuleHandle is not open to apps in this SDK:
+        // the compiler leaves it out with a warning and the call throws on the phone.
+        [DllImport("api-ms-win-core-libraryloader-l2-1-0.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr LoadPackagedLibrary(string name, uint reserved);
         [DllImport(Kernel, CharSet = CharSet.Ansi, SetLastError = true, BestFitMapping = false)] public static extern IntPtr GetProcAddress(IntPtr module, [MarshalAs(UnmanagedType.LPStr)] string name);
         [DllImport(Kernel, SetLastError = true)] public static extern IntPtr CreateThread(IntPtr security, IntPtr stack, IntPtr start, IntPtr parameter, uint flags, IntPtr id);
         [DllImport(Kernel)] public static extern uint WaitForSingleObject(IntPtr handle, uint ms);

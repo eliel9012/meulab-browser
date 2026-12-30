@@ -122,6 +122,8 @@ namespace Navegador
         // A private run has a profile of its own, deleted at the next start (Private.cs).
         static string Place(string kept, string name) { return Prefs.Private ? ApplicationData.Current.TemporaryFolder.Path + "\\privada\\" + name : kept; }
 
+        public static void Fail(Exception e) { Failure = e.GetType().Name + ": " + e.Message; Log.Write("app: motor não iniciou, " + Failure); }
+
         public static bool Start(int width, int height, double scale, string firstUrl, string switches)
         {
             if (!Loaded || Running) return Running;
@@ -139,7 +141,7 @@ namespace Navegador
             };
             IntPtr config = Marshal.AllocHGlobal(Marshal.SizeOf<EngineConfig>());
             Marshal.StructureToPtr(c, config, false);
-            IntPtr run = N.GetProcAddress(N.GetModuleHandleW("venetium_engine.dll"), "venetium_w10m_run");
+            IntPtr run = N.GetProcAddress(N.LoadPackagedLibrary("venetium_engine.dll", 0), "venetium_w10m_run");
             if (run == IntPtr.Zero) { Failure = "venetium_w10m_run"; Log.Write("app: entrada do motor não achada"); return false; }
             // A plain Windows thread that starts in the engine itself: a .NET thread would already have chosen its
             // COM apartment, and the engine sets its own. 8 MB of stack, reserved and not committed (0x10000).

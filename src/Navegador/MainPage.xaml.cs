@@ -79,8 +79,11 @@ namespace Navegador
             starting = current.Home ? null : current.Url;
             view.FirstFrame += () => { FirstFrameMs = Since.ElapsedMilliseconds; Log.Write("app: primeiro quadro em " + FirstFrameMs + " ms"); };
             view.FirstFrame += () => Log.Write("app: primeiro quadro, memória " + Engine.LastMemory + " MB");
-            if (!Engine.Start(Math.Max(1, view.RoomWidth), Math.Max(1, view.RoomHeight), info.RawPixelsPerViewPixel, starting, ""))
-            { Tell(T("O motor não pôde ser iniciado: ", "The engine could not be started: ") + Engine.Failure); return; }
+            bool started;
+            try { started = Engine.Start(Math.Max(1, view.RoomWidth), Math.Max(1, view.RoomHeight), info.RawPixelsPerViewPixel, starting, ""); }
+            catch (Exception e) { started = false; Engine.Fail(e); }
+            if (!started)
+            { foreach (var t in tabs) t.Loading = false; Refresh(); Tell(T("O motor não pôde ser iniciado: ", "The engine could not be started: ") + Engine.Failure); return; }
             view.Begin();
             int ticks = 0;
             beat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };

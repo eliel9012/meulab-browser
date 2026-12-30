@@ -19,6 +19,7 @@ namespace Navegador
                 var wait = e.SuspendingOperation.GetDeferral();
                 var page = Window.Current.Content as MainPage;
                 if (page != null) await page.OnSuspend();
+                await Log.ExportNow();   // so this run can be read over USB without opening the browser again
                 wait.Complete();
             };
             Resuming += (s, e) => (Window.Current.Content as MainPage)?.OnResume();
