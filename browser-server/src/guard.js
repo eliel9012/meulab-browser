@@ -2,7 +2,7 @@
 // resolves each name itself, refuses every address that is not public and
 // connects to the address it checked, so a page can not reach the home network
 // (nor get there by changing its DNS answer between check and use).
-const http = require('http'), net = require('net'), dns = require('dns').promises;
+const http = require('http'), net = require('net'), dns = require('dns').promises, os = require('os');
 
 const ads = new Set(require('./ads'));
 function isAd(host) { for (let h = host.toLowerCase(); h.includes('.'); h = h.slice(h.indexOf('.') + 1)) if (ads.has(h)) return true; return false; }
@@ -15,8 +15,20 @@ for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127
 for (const [a, n] of [['2001::', 32], ['2002::', 16], ['2001:db8::', 32]]) blocked.addSubnet(a, n, 'ipv6');
 const global6 = new net.BlockList(); global6.addSubnet('2000::', 3, 'ipv6');
 
-function isPublic(ip) {
+// Neighbours on the server's own subnets are refused even when their address is a
+// public one (the usual case for IPv6 at home).
+function isLocal(ip, family, interfaces) {
+  const list = new net.BlockList();
+  for (const i of Object.values(interfaces).flat()) {
+    const [address, bits] = String(i.cidr || '').split('/');
+    if (net.isIP(address) && +bits >= 8) list.addSubnet(address, +bits, net.isIP(address) === 4 ? 'ipv4' : 'ipv6');
+  }
+  return list.check(ip, family);
+}
+
+function isPublic(ip, interfaces = os.networkInterfaces()) {
   const v = net.isIP(ip);
+  if (v && isLocal(ip, 'ipv' + v, interfaces)) return false;
   if (v === 4) return !blocked.check(ip, 'ipv4');
   if (v === 6) return global6.check(ip, 'ipv6') && !blocked.check(ip, 'ipv6');
   return false;
@@ -30,17 +42,22 @@ async function resolvePublic(host) {
   return (all.find(a => net.isIP(a.address) === 4) || all[0]).address;
 }
 
-function startGuard(ports = [80, 443, 8080, 8443]) {
+// `resolve` is a parameter only so that the tests can point the proxy at a local server.
+function startGuard(ports = [80, 443, 8080, 8443], resolve = resolvePublic) {
   const opt = { ads: true }, ok = p => ports.includes(p);
   const srv = http.createServer(async (req, res) => {
     try {
       const u = new URL(req.url), port = +(u.port || 80);
       if (u.protocol !== 'http:' || !ok(port)) throw new Error('blocked port');
       if (opt.ads && isAd(u.hostname)) throw new Error('ad');
-      const ip = await resolvePublic(u.hostname);
+      const ip = await resolve(u.hostname);
       const headers = { ...req.headers }; delete headers['proxy-connection']; delete headers['proxy-authorization'];
       const up = http.request({ host: ip, port, method: req.method, path: u.pathname + u.search, headers, setHost: false },
-        r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+        r => {
+          // A status such as 099 is accepted by the parser and refused by writeHead: it must not end the process.
+          try { res.writeHead(r.statusCode, r.headers); } catch (e) { r.destroy(); if (!res.headersSent) res.writeHead(502); return res.end(); }
+          r.pipe(res);
+        });
       up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
       res.on('close', () => up.destroy());
       req.pipe(up);
@@ -52,7 +69,7 @@ function startGuard(ports = [80, 443, 8080, 8443]) {
       const m = /^(.*):(\d+)$/.exec(req.url);
       if (!m || !ok(+m[2])) throw new Error('blocked port');
       if (opt.ads && isAd(m[1])) throw new Error('ad');
-      const up = net.connect(+m[2], await resolvePublic(m[1]), () => {
+      const up = net.connect(+m[2], await resolve(m[1]), () => {
         sock.write('HTTP/1.1 200 OK\r\n\r\n'); if (head.length) up.write(head);
         up.pipe(sock); sock.pipe(up);
       });

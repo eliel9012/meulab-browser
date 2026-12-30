@@ -1,2 +1,5 @@
 node_modules/
 data/
+seccomp-chromium.json
+moby-default.json
+.env

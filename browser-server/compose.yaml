@@ -1,0 +1,42 @@
+# NEVER expose this service directly to the internet: no port forwarding, no public
+# reverse proxy. To use it away from home, reach the host over a VPN (Tailscale, WireGuard).
+services:
+  browser:
+    build: .
+    image: meulab-browser-server:local
+    restart: unless-stopped
+    # A fixed name: Chromium's profile lock records the host name.
+    hostname: meulab-browser
+    ports:
+      # Only this machine can connect. For a phone on the same trusted network (or over
+      # the VPN), set BIND_ADDRESS to the host's address on that network, for example in
+      # a .env file. Avoid 0.0.0.0: it listens on every interface.
+      - "${BIND_ADDRESS:-127.0.0.1}:8640:8640"
+    environment:
+      IDLE_MINUTES: "10"
+    volumes:
+      # Certificate, paired devices, browser profile and downloads.
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    shm_size: 512m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Lets Chromium create the user namespaces of its own sandbox. Generate the file
+      # first (browser-server/README.md); without it the start fails on purpose.
+      - seccomp=${SECCOMP_PROFILE:-./seccomp-chromium.json}
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    pids_limit: 1024
+    networks: [isolated]
+
+networks:
+  # Its own bridge: no other container shares it.
+  isolated:
+    driver: bridge
+
+volumes:
+  data:

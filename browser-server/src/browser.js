@@ -26,7 +26,7 @@ class Tab {
     p.on('close', () => this.owner.gone(this));
     await this.size();
   }
-  say(o) { this.owner.say({ tab: this.id, ...o }); }
+  say(o) { this.owner.say({ ...o, tab: this.id }); }
   async size() {
     const o = this.owner, w = o.desktop ? DESKTOP : o.w, h = Math.round(o.h * w / o.w); this.px = o.w * o.scale / w; this.w = w; this.h = h; this.enc.reset();
     await this.cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: this.px, mobile: !o.desktop });
@@ -135,20 +135,29 @@ class Session {
   }
   async adopt(page) {
     if ([...this.tabs.values()].some(t => t.page === page)) return;
-    const t = new Tab(this, page); this.tabs.set(t.id, t); t.ready = t.init(); await t.ready;
+    const t = new Tab(this, page); this.tabs.set(t.id, t); t.ready = t.init();
+    // A page can close while it is being set up; that must not become an unhandled rejection.
+    try { await t.ready; } catch (e) { this.tabs.delete(t.id); return; }
     this.say({ t: 'tab', tab: t.id, opened: true }); return t;
   }
   async open() {
     if (this.first) { const p = this.first; this.first = null; return this.adopt(p); }
-    const p = await this.ctx.newPage(); let t; while (!(t = [...this.tabs.values()].find(t => t.page === p))) await new Promise(r => setTimeout(r, 10)); await t.ready; return t;
+    const p = await this.ctx.newPage(); let t;
+    for (let i = 0; !(t = [...this.tabs.values()].find(t => t.page === p)); i++) { if (i > 500) throw new Error('tab'); await new Promise(r => setTimeout(r, 10)); }
+    await t.ready; return t;
   }
   gone(t) { this.tabs.delete(t.id); this.say({ t: 'closed', tab: t.id }); }
   async download(d) {
-    const id = crypto.randomBytes(12).toString('hex'), name = path.basename(d.suggestedFilename()).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 150) || 'arquivo';
-    this.say({ t: 'download', id, name, state: 'start', from: new URL(d.url().replace(/^blob:/, '')).hostname });
-    const why = await d.failure(); if (why) return this.say({ t: 'download', id, name, state: 'failed' });
-    const p = await d.path(), size = fs.statSync(p).size; this.files.set(id, { p, name, size });
-    this.say({ t: 'download', id, name, size, state: 'ready' });
+    // Everything here depends on the page, and the caller does not wait: nothing may escape.
+    const id = crypto.randomBytes(12).toString('hex'); let name = 'arquivo';
+    try {
+      name = path.basename(d.suggestedFilename()).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 150) || name;
+      let from = ''; try { from = new URL(d.url().replace(/^blob:/, '')).hostname; } catch (e) {} // "blob:null/..." is not a URL.
+      this.say({ t: 'download', id, name, state: 'start', from });
+      if (await d.failure()) return this.say({ t: 'download', id, name, state: 'failed' });
+      const p = await d.path(), size = fs.statSync(p).size; this.files.set(id, { p, name, size });
+      this.say({ t: 'download', id, name, size, state: 'ready' });
+    } catch (e) { this.say({ t: 'download', id, name, state: 'failed' }); }
   }
   async message(m) {
     if (m.t === 'size') { this.w = clamp(m.w, 200, 1400); this.h = clamp(m.h, 200, 1400); this.scale = clamp(m.scale, 1, 3); this.desktop = !!m.desktop; this.guard.ads = m.ads !== false; for (const t of this.tabs.values()) await t.size(); return; }
@@ -166,4 +175,12 @@ class Session {
   async stop() { this.dead = true; await this.ctx.close().catch(() => {}); fs.rmSync(this.tmp, { recursive: true, force: true }); }
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, +v || a));
-module.exports = { Session };
+// A server that was killed leaves private profiles and downloads behind, and Chromium's
+// profile lock, which names the old host. Call only while no session is running.
+function sweep(dir) {
+  const rm = p => fs.rmSync(p, { recursive: true, force: true });
+  let names = []; try { names = fs.readdirSync(dir); } catch (e) {}
+  for (const n of names) if (/^files-[0-9a-f]{8}$/.test(n)) rm(path.join(dir, n));
+  for (const n of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) rm(path.join(dir, 'profile', n));
+}
+module.exports = { Session, sweep };

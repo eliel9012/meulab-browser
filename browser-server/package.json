@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "pair": "node src/pair.js",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=20"
