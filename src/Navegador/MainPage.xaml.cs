@@ -22,6 +22,7 @@ namespace Navegador
         public int Id, Opener;
         public string Url = "", Title = "";
         public float Progress = 1;
+        public long Hidden = -10000;                                     // when ads were last hidden, in ms since the start
         public bool Loading, CanBack, CanForward, Home = true, Leaving;   // Leaving: Back was pressed
     }
 
@@ -153,6 +154,8 @@ namespace Navegador
                 {
                     history.Visit(t.Url, t.Title, Unix());
                     Log.Write("app: página carregada");
+                    // Once for each arrival: running the script must not count as another one.
+                    if (Prefs.HideAds && Since.ElapsedMilliseconds - t.Hidden > 3000) { t.Hidden = Since.ElapsedMilliseconds; Run(t, PageTools.HideAds()); }
                     var _ = SaveLists();
                 }
                 if (t == current) Refresh();
@@ -323,6 +326,8 @@ namespace Navegador
 
         // ---- find in page ----
 
+        // Runs a script in the page, the way find in page does.
+        static void Run(Tab t, string script) { if (t.Id != 0 && !t.Home) N.venetium_w10m_tab_navigate(t.Id, Engine.Utf8(script)); }
         void Find(bool back) { if (current.Id != 0 && FindText.Text.Length > 0) N.venetium_w10m_tab_navigate(current.Id, Engine.Utf8(Script.Find(FindText.Text, back))); }
         void FindNext_Click(object s, RoutedEventArgs e) { Find(false); }
         void FindBack_Click(object s, RoutedEventArgs e) { Find(true); }

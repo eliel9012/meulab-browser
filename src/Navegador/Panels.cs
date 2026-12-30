@@ -141,6 +141,9 @@ namespace Navegador
                     Tell(had != null ? T("Removido dos favoritos", "Removed from favourites") : T("Adicionado aos favoritos", "Added to favourites"));
                 });
                 Item(m, T("Buscar na página", "Find in page"), () => { FindBar.Visibility = Visibility.Visible; FindText.Focus(FocusState.Programmatic); });
+                Item(m, T("Modo leitura", "Reader mode"), () => Run(current, PageTools.Reader(!Prefs.Light, 100, !Prefs.Portuguese)));
+                Item(m, T("Aliviar página pesada", "Lighten heavy page"), () => { Run(current, PageTools.Lighten()); Tell(T("Vídeos automáticos e animações parados", "Autoplay and animations stopped")); });
+                Item(m, T("Sobre esta página", "About this page"), () => Run(current, PageTools.PageInfo(!Prefs.Portuguese)));
                 Item(m, T("Compartilhar", "Share"), Share);
                 Item(m, T("Copiar endereço", "Copy address"), () => { var d = new DataPackage(); d.SetText(current.Url); Clipboard.SetContent(d); Tell(T("Endereço copiado", "Address copied")); });
             }
@@ -321,6 +324,7 @@ namespace Navegador
             Choice(T("Aparência", "Theme"), new[] { T("Escura", "Dark"), T("Clara", "Light") }, Prefs.Light ? 1 : 0, i => { Prefs.Light = i == 1; RequestedTheme = Prefs.Light ? ElementTheme.Light : ElementTheme.Dark; });
             Choice(T("Ao abrir", "On start"), new[] { T("Continuar de onde parei", "Continue where I left off"), T("Página inicial", "Start page") }, Prefs.Continue ? 0 : 1, i => Prefs.Continue = i == 0);
             Choice(T("Idioma", "Language"), new[] { T("O do telefone", "The phone's"), "Português", "English" }, Prefs.Language, i => { Prefs.Language = i; Prefs.Save(); Texts(); ShowSettings(); });
+            Choice(T("Anúncios (só somem da tela, ainda são baixados)", "Ads (only hidden, still downloaded)"), new[] { T("Mostrar", "Show"), T("Ocultar", "Hide") }, Prefs.HideAds ? 1 : 0, i => { Prefs.HideAds = i == 1; });
             Wide(T("Pasta de downloads", "Downloads folder"), PickFolder);
             Wide(T("Apagar cookies e dados dos sites", "Delete cookies and site data"), () => { Prefs.Wipe = true; Prefs.Save(); Tell(T("Serão apagados quando o navegador abrir de novo.", "They are deleted when the browser opens again.")); });
             Wide(T("Diagnóstico", "Diagnostics"), ShowDiagnostics);
