@@ -8,7 +8,7 @@ O navegador que veio no telefone parou em 2017 e já não abre muitos sites. Aqu
 
 ## Situação
 
-**Versão 0.2, em desenvolvimento.** Compilou para ARM. A 0.1 foi instalada no Lumia 640 (RM-1109, 15063), mas ainda não há relato de uso desta interface no aparelho.
+**Versão 0.2, em desenvolvimento.** Compilou e foi instalada no Lumia 640 (RM-1109, 15063). Ainda não há relato de uso desta interface no aparelho.
 
 | Função | Escrita e compilada | Testada no PC ou Mac | Testada no Lumia |
 |---|---|---|---|
